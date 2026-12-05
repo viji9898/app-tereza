@@ -1,0 +1,122 @@
+.d35-dashboard {
+  max-width: 72rem;
+}
+
+.d35-dashboard-toolbar {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.d35-dashboard-toolbar .d35-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.d35-dashboard-toolbar button[aria-pressed="false"] {
+  color: #284c40;
+  background: #e3ebe5;
+}
+
+.d35-demo-notice {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #d5b888;
+  border-radius: 0.45rem;
+  background: #fff3da;
+  color: #583909;
+}
+
+.d35-insights,
+.d35-insight-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.d35-insight-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+}
+
+.d35-insights-overview p,
+.d35-chart h2,
+.d35-chart h3 {
+  margin: 0;
+}
+
+.d35-chart h2 {
+  font: 400 1.65rem/1.2 Georgia, serif;
+}
+
+.d35-chart h3 {
+  font-size: 0.98rem;
+}
+
+.d35-chart-row {
+  margin-top: 1rem;
+}
+
+.d35-chart-row p,
+.d35-chart-note {
+  margin: 0.25rem 0;
+}
+
+.d35-chart-note,
+.d35-chart-legend {
+  font-size: 0.82rem;
+  color: #49564f;
+}
+
+.d35-chart-legend {
+  display: flex;
+  gap: 0.45rem 0.85rem;
+  flex-wrap: wrap;
+  padding: 0;
+  list-style: none;
+}
+
+.d35-chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.d35-chart-legend span {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 0.15rem;
+}
+
+.d35-chart-track {
+  display: flex;
+  height: 0.65rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #edece7;
+}
+
+.d35-segment-0 { background: #a74d40; }
+.d35-segment-1 { background: #bf895a; }
+.d35-segment-2 { background: #87aa88; }
+.d35-segment-3 { background: #568674; }
+.d35-segment-4 { background: #284c40; }
+
+.d35-next-steps dl {
+  margin-bottom: 0;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.d35-next-steps dt {
+  font-weight: 700;
+}
+
+.d35-next-steps dd {
+  margin: 0.2rem 0 0;
+}

@@ -98,6 +98,13 @@ place until the PIN-enabled Worker and its secrets are deployed. Then remove
 those destinations from the Access application on the intended hostnames and
 test signed-out, approved, and unapproved access.
 
+The admin dashboard opens on **Insights**, with counts for session usefulness,
+reported changes, attendance barriers, and possible future topics. The
+**Responses** view keeps the paginated individual answers. Both views exclude
+the `[DEMO D35-25]` batch by default; **Demo responses only** previews that
+batch without mixing it with pilot data. Insights aggregate all matching
+submissions in Neon, not just the current response page, and omit free text.
+
 ## Page Notes
 
 - `KURULU_BAY_PAGE.md` - implementation notes and editing guidance for the Kurulu Bay page

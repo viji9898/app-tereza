@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { questions, rowId } from "./d35Survey.js";
+import D35Insights from "./D35Insights.jsx";
 import "./D35SurveyPage.css";
 
 const emailStatuses = {
@@ -111,7 +112,10 @@ function Submission({ submission }) {
 }
 
 export default function D35AdminPage() {
-  const [page, setPage] = useState({ submissions: [], nextCursor: null });
+  const [data, setData] = useState(null);
+  const [view, setView] = useState("insights");
+  const [dataset, setDataset] = useState("pilot");
+  const [sessionConfirmed, setSessionConfirmed] = useState(false);
   const [cursors, setCursors] = useState([null]);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState("loading");
@@ -121,7 +125,9 @@ export default function D35AdminPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const endpoint = cursor ? `/admin/api/submissions?before=${encodeURIComponent(cursor)}` : "/admin/api/submissions";
+    const params = new URLSearchParams({ dataset });
+    if (view === "responses" && cursor) params.set("before", cursor);
+    const endpoint = `/admin/api/${view === "insights" ? "insights" : "submissions"}?${params}`;
     async function load() {
       try {
         const response = await fetch(endpoint, {
@@ -131,14 +137,16 @@ export default function D35AdminPage() {
         });
         if (controller.signal.aborted) return;
         if (response.status === 401) {
-          setPage({ submissions: [], nextCursor: null });
+          setData(null);
+          setSessionConfirmed(false);
           setState("signedOut");
           return;
         }
         if (!response.ok) throw new Error("Could not load submissions.");
-        const data = await response.json();
+        const result = await response.json();
         if (controller.signal.aborted) return;
-        setPage(data);
+        setData(result);
+        setSessionConfirmed(true);
         setState("ready");
       } catch {
         if (!controller.signal.aborted) setState("error");
@@ -146,7 +154,7 @@ export default function D35AdminPage() {
     }
     void load();
     return () => controller.abort();
-  }, [cursor, attempt]);
+  }, [cursor, attempt, dataset, view]);
 
   function navigate(nextCursors) {
     setState("loading");
@@ -158,7 +166,8 @@ export default function D35AdminPage() {
     setSignOutError("");
     try {
       await postAdmin("sign-out");
-      setPage({ submissions: [], nextCursor: null });
+      setData(null);
+      setSessionConfirmed(false);
       setState("signedOut");
     } catch {
       setSignOutError("Couldn’t sign out. Please try again.");
@@ -169,39 +178,68 @@ export default function D35AdminPage() {
 
   return (
     <main className="d35">
-      <div className="d35-inner">
+      <div className={`d35-inner${sessionConfirmed ? " d35-dashboard" : ""}`}>
         <header className="d35-header">
           <p className="d35-eyebrow">Admin · Birmingham &amp; Newcastle pilot</p>
           <h1>D35 survey submissions</h1>
-          {state === "ready" && <p>Expand a submission to read the answers. Most recent submissions appear first.</p>}
         </header>
-        {state === "loading" && <p role="status">Loading submissions…</p>}
+        {sessionConfirmed && (
+          <>
+            <div className="d35-dashboard-toolbar">
+              <div className="d35-actions" role="group" aria-label="Dashboard view">
+                {["insights", "responses"].map((item) => (
+                  <button type="button" key={item} aria-pressed={view === item} disabled={signingOut} onClick={() => {
+                    if (view === item) return;
+                    setView(item);
+                    navigate([null]);
+                  }}>{item === "insights" ? "Insights" : "Responses"}</button>
+                ))}
+              </div>
+              <div className="d35-actions">
+                <label>
+                  Dataset
+                  <select value={dataset} disabled={signingOut} onChange={(event) => {
+                    setDataset(event.target.value);
+                    navigate([null]);
+                  }}>
+                    <option value="pilot">Real pilot feedback</option>
+                    <option value="demo">Demo responses only</option>
+                  </select>
+                </label>
+                <button type="button" onClick={signOut} disabled={signingOut || state === "loading"}>Sign out</button>
+              </div>
+            </div>
+            {dataset === "demo" && <p className="d35-demo-notice"><strong>Demo preview.</strong> These sample responses are not pilot findings.</p>}
+            {signOutError && <p className="d35-error" role="alert">{signOutError}</p>}
+          </>
+        )}
+        {state === "loading" && <p role="status">Loading {view}…</p>}
         {state === "signedOut" && <AdminSignIn onSignedIn={() => {
           setState("loading");
           setCursors([null]);
+          setDataset("pilot");
+          setView("insights");
           setAttempt((value) => value + 1);
         }} />}
         {state === "error" && (
           <div className="d35-actions">
-            <p role="alert">Couldn’t load submissions.</p>
+            <p role="alert">Couldn’t load {view}.</p>
             <button type="button" onClick={() => { setState("loading"); setAttempt(attempt + 1); }}>Retry</button>
           </div>
         )}
-        {state === "ready" && (
+        {state === "ready" && view === "insights" && <D35Insights key={dataset} data={data} />}
+        {state === "ready" && view === "responses" && (
           <>
-            <div className="d35-actions d35-admin-session">
-              <button type="button" onClick={signOut} disabled={signingOut}>Sign out</button>
-              {signOutError && <p className="d35-error" role="alert">{signOutError}</p>}
-            </div>
+            <p>Expand a submission to read the answers. Most recent submissions appear first.</p>
             <div className="d35-questions">
-              {page.submissions.length
-                ? page.submissions.map((submission) => <Submission key={submission.id} submission={submission} />)
-                : <p>No submissions found.</p>}
+              {data.submissions.length
+                ? data.submissions.map((submission) => <Submission key={submission.id} submission={submission} />)
+                : <p>No submissions in this dataset yet.</p>}
             </div>
-            {(cursor || page.nextCursor) && (
+            {(cursor || data.nextCursor) && (
               <nav className="d35-actions d35-admin-pagination" aria-label="Submission pages">
                 {cursor && <button type="button" onClick={() => navigate(cursors.slice(0, -1))}>Newer</button>}
-                {page.nextCursor && <button type="button" onClick={() => navigate([...cursors, page.nextCursor])}>Older</button>}
+                {data.nextCursor && <button type="button" onClick={() => navigate([...cursors, data.nextCursor])}>Older</button>}
               </nav>
             )}
           </>

@@ -1,11 +1,13 @@
 import { authorizedAdmin, handleAdminAuth, isAdminAuthPath } from "./d35AdminAuth.js";
 import { surveyDatabase } from "./d35Database.js";
+import { demoMarker, loadInsights } from "./d35Insights.js";
 
 const pageSize = 25;
 const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" };
 export async function serveAdmin(request, env, url) {
   if (isAdminAuthPath(url.pathname)) return handleAdminAuth(request, env, url, headers);
-  const isApi = url.pathname === "/admin/api/submissions";
+  const isInsights = url.pathname === "/admin/api/insights";
+  const isApi = isInsights || url.pathname === "/admin/api/submissions";
   if (!isApi && url.pathname !== "/admin" && url.pathname !== "/admin/") {
     return new Response("Not found", { status: 404, headers });
   }
@@ -22,6 +24,14 @@ export async function serveAdmin(request, env, url) {
     if (!(await authorizedAdmin(request, env))) {
       return Response.json({ error: "Sign in to view submissions." }, { status: 401, headers });
     }
+    const dataset = url.searchParams.get("dataset") ?? "pilot";
+    if (dataset !== "pilot" && dataset !== "demo") {
+      return Response.json({ error: "Invalid response dataset." }, { status: 400, headers });
+    }
+    const demo = dataset === "demo";
+    if (isInsights) {
+      return Response.json(await loadInsights(surveyDatabase(env), demo), { headers });
+    }
     const before = url.searchParams.get("before");
     if (before !== null && (!/^[1-9]\d{0,18}$/.test(before) || BigInt(before) > 9223372036854775807n)) {
       return Response.json({ error: "Invalid page cursor." }, { status: 400, headers });
@@ -30,7 +40,8 @@ export async function serveAdmin(request, env, url) {
     const rows = await sql`
       SELECT id::text AS id, submitted_at, answers, email_status
       FROM public.d35_submissions
-      WHERE ${before}::bigint IS NULL OR d35_submissions.id < ${before}::bigint
+      WHERE (${before}::bigint IS NULL OR d35_submissions.id < ${before}::bigint)
+        AND starts_with(COALESCE(answers->'q14'->>0, ''), ${demoMarker}) = ${demo}
       ORDER BY d35_submissions.id DESC
       LIMIT ${pageSize + 1}
     `;

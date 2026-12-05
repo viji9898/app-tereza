@@ -63,6 +63,20 @@ function mockAdminServices(t) {
     if (query.includes("SELECT 1 FROM public.d35_admin_revoked_sessions")) {
       return revoked.has(params[0]) ? neonRows([{ revoked: "1" }]) : neonRows();
     }
+    if (query.includes("GROUP BY GROUPING SETS")) {
+      assert.equal(params[4], "[DEMO D35-25]");
+      const demo = params[5] === "true";
+      const count = demo ? "25" : "2";
+      return neonRows([
+        { field: null, choice: null, cohort: "all", count },
+        { field: "q4-1", choice: "Very useful", cohort: "all", count: "1" },
+        { field: "q4-1", choice: null, cohort: "all", count: "2" },
+        { field: "q10", choice: "Session times", cohort: "didNotAttend", count: "1" },
+        { field: "q10", choice: null, cohort: "didNotAttend", count: "1" },
+      ], { count: 23 });
+    }
+    assert.match(query, /starts_with/);
+    assert.equal(params[2], "[DEMO D35-25]");
     const before = params[0] === null ? 27 : Number(params[0]);
     const rows = Array.from({ length: Math.max(0, before - 1) }, (_, index) => ({
       id: String(before - index - 1),
@@ -81,6 +95,7 @@ test("serves the login shell but protects survey data, and rejects cross-origin 
   assert.equal(await shell.text(), "Dashboard shell");
   assert.equal(shell.headers.get("Cache-Control"), "private, no-store");
   assert.equal((await request("/api/submissions")).status, 401);
+  assert.equal((await request("/api/insights?dataset=demo")).status, 401);
   assert.equal((await request("/api/submissions", { cookie: "__Host-d35-admin=not-a-session" })).status, 401);
   assert.equal((await request("/api/pin/request", { body: { email }, from: "https://other.example" })).status, 403);
   assert.equal((await request("/api/pin/request", { body: { email }, env: {
@@ -122,6 +137,15 @@ test("emails only allowlisted addresses, consumes the code once, and authorizes 
   const finalPage = await (await request(`/api/submissions?before=${data.nextCursor}`, { cookie })).json();
   assert.deepEqual(finalPage.submissions.map(({ id }) => id), ["1"]);
   assert.equal(finalPage.nextCursor, null);
+  const insights = await request("/api/insights", { cookie });
+  assert.equal(insights.headers.get("Cache-Control"), "private, no-store");
+  assert.deepEqual(await insights.json(), {
+    total: 2,
+    fields: { "q4-1": { answered: 2, counts: { "Very useful": 1 } } },
+    barriers: { didNotAttend: { answered: 1, counts: { "Session times": 1 } } },
+  });
+  assert.equal((await (await request("/api/insights?dataset=demo", { cookie })).json()).total, 25);
+  assert.equal((await request("/api/insights?dataset=both", { cookie })).status, 400);
   const signOut = await request("/api/sign-out", { body: {}, cookie });
   assert.equal(signOut.status, 204);
   assert.match(signOut.headers.get("Set-Cookie"), /^__Host-d35-admin=; .*Max-Age=0$/);
