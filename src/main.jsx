@@ -4,6 +4,7 @@ import BaliCreativeGetawayPage from "./BaliCreativeGetawayPage";
 import ContractsPage from "./ContractsPage";
 import CorporateWellness from "./CorporateWellness";
 import D35SurveyPage from "./D35SurveyPage";
+import D35AdminPage from "./D35AdminPage";
 import { surveyTitle } from "./d35Survey.js";
 import KuruluBayRetreat from "./KuruluBayRetreat";
 import OfferingsPage from "./OfferingsPage";
@@ -22,6 +23,12 @@ const HERO_POSTER = "/video-thumbnail.jpg";
 const INNER_CIRCLE_URL = "https://chat.whatsapp.com/H1KtTJdTBh16hhf4cAfDSu";
 
 const pageMetadata = {
+  d35Admin: {
+    title: "D35 survey submissions | Admin",
+    description: "Private dashboard for D35 survey submissions.",
+    image: "/ogImage-home-page.jpeg",
+    imageAlt: "Travel Feather by Tereza Dos Santos",
+  },
   d35: {
     title: surveyTitle,
     description: "Share your feedback on the Birmingham and Newcastle performance and recovery pilot.",
@@ -455,6 +462,7 @@ function ContentPage() {
 function App() {
   const pathname = window.location.pathname;
   const isD35 = pathname === "/d35" || pathname === "/d35/";
+  const isD35Admin = pathname === "/admin" || pathname === "/admin/";
   const metadata = pathname.startsWith("/sri-lanka-october-7-days/investment")
     ? pageMetadata.sriLankaOctober7DaysInvestment
     : pathname.startsWith("/sri-lanka-october-7-days")
@@ -479,7 +487,11 @@ function App() {
                         ? pageMetadata.content
                         : pageMetadata.home;
 
-  usePageMetadata(isD35 ? pageMetadata.d35 : metadata);
+  usePageMetadata(isD35Admin ? pageMetadata.d35Admin : isD35 ? pageMetadata.d35 : metadata);
+
+  if (isD35Admin) {
+    return <D35AdminPage />;
+  }
 
   if (isD35) {
     return <D35SurveyPage />;

@@ -175,6 +175,22 @@
   color: #872e25;
 }
 
+.d35-admin-answers dt {
+  margin-top: 1rem;
+  font-weight: 700;
+}
+
+.d35-admin-answers dd {
+  margin: 0.25rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.d35-admin-pagination {
+  display: flex;
+  gap: 0.75rem;
+}
+
 .d35-thanks h2 {
   margin: 0;
   font: 400 clamp(1.5rem, 4vw, 2rem)/1.2 Georgia, serif;

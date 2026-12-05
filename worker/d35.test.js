@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import worker from "./d35.js";
 import { questions, rowId } from "../src/d35Survey.js";
+import { mockServices, testDatabaseUrl } from "./testNeon.js";
 
 const origin = "https://example.test";
 const env = {
+  NEON_DATABASE_URL: testDatabaseUrl,
   SENDGRID_API_KEY: "test-key",
   SENDGRID_FROM_EMAIL: "sender@example.test",
   D35_RATE_LIMITER: { limit: async () => ({ success: true }) },
@@ -20,7 +22,7 @@ function submit(answers, options = {}, bindings = env) {
 }
 
 test("sends answers for all 14 questions to the fixed recipient and subject", async (t) => {
-  const mailSend = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 202 }));
+  const { actions, mail } = mockServices(t);
   const answers = {};
   for (const question of questions) {
     if (question.rows) {
@@ -33,12 +35,17 @@ test("sends answers for all 14 questions to the fixed recipient and subject", as
   }
   answers.q2.push("Performance Breath");
   answers.q10.push("Other — please specify:");
-  answers["q10-other"] = ["Transport"];
+  answers["q10-other"] = [" Transport "];
 
   const response = await submit(answers);
   assert.equal(response.status, 204);
-  assert.equal(mailSend.mock.callCount(), 1);
-  const [url, options] = mailSend.mock.calls[0].arguments;
+  assert.deepEqual(actions, [
+    ["insert", { ...answers, "q10-other": ["Transport"] }],
+    ["email"],
+    ["update", "accepted", "17"],
+  ]);
+  assert.equal(mail.length, 1);
+  const [url, options] = mail[0];
   assert.equal(url, "https://api.sendgrid.com/v3/mail/send");
   assert.equal(options.headers.Authorization, "Bearer test-key");
   const message = JSON.parse(options.body);
@@ -54,9 +61,10 @@ test("sends answers for all 14 questions to the fixed recipient and subject", as
 });
 
 test("accepts a submission with every question skipped", async (t) => {
-  const mailSend = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 202 }));
+  const { actions, mail } = mockServices(t);
   assert.equal((await submit({})).status, 204);
-  assert.match(JSON.parse(mailSend.mock.calls[0].arguments[1].body).content[0].value, /No questions were answered/);
+  assert.deepEqual(actions[0], ["insert", {}]);
+  assert.match(JSON.parse(mail[0][1].body).content[0].value, /No questions were answered/);
 });
 
 test("rejects invalid answers, conflicts, and oversized requests without sending mail", async (t) => {
@@ -78,8 +86,8 @@ test("rejects invalid answers, conflicts, and oversized requests without sending
   assert.equal(mailSend.mock.callCount(), 0);
 });
 
-test("handles rate limits and provider rejection without reporting success", async (t) => {
-  const mailSend = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 401 }));
+test("rate limits before saving and keeps the response when SendGrid rejects it", async (t) => {
+  const { actions } = mockServices(t, { mailStatus: 401 });
   t.mock.method(console, "error", () => {});
   const limited = await submit({}, {}, {
     ...env,
@@ -87,9 +95,16 @@ test("handles rate limits and provider rejection without reporting success", asy
   });
   assert.equal(limited.status, 429);
   assert.equal(limited.headers.get("Retry-After"), "60");
-  assert.equal(mailSend.mock.callCount(), 0);
-  assert.equal((await submit({})).status, 502);
-  assert.equal(mailSend.mock.callCount(), 1);
+  assert.deepEqual(actions, []);
+  assert.equal((await submit({})).status, 204);
+  assert.deepEqual(actions, [["insert", {}], ["email"], ["update", "failed", "17"]]);
+});
+
+test("does not claim success or send email when Neon cannot save the response", async (t) => {
+  const { actions } = mockServices(t, { databaseFails: true });
+  t.mock.method(console, "error", () => {});
+  assert.equal((await submit({})).status, 503);
+  assert.deepEqual(actions, [["insert", {}]]);
 });
 
 test("rejects GET on the endpoint and delegates existing site routes to assets", async () => {
