@@ -92,7 +92,7 @@
   gap: 0.5rem 1rem;
 }
 
-.d35 :is(select, textarea, input[type="text"]) {
+.d35 :is(select, textarea, input[type="text"], input[type="email"]) {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.65rem;
@@ -188,7 +188,12 @@
 
 .d35-admin-pagination {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
+}
+
+.d35-admin-session {
+  margin-bottom: 1rem;
 }
 
 .d35-thanks h2 {

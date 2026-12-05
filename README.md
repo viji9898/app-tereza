@@ -75,21 +75,28 @@ submitting with live SendGrid settings sends real email. Run
 `node --test worker/*.test.js` to verify the APIs without connecting to Neon or
 sending email.
 
-### Protect the admin with Cloudflare Access
+### Admin sign-in by email
 
-1. In Cloudflare Zero Trust, create a self-hosted application for the site's
-   `/admin` path, including `/admin/*` (the dashboard API lives under that
-   path). Put both paths in the **same application**. Include each hostname
-   from which admins should sign in. Do not protect `/d35` or `/api/d35`.
-2. Add an Allow policy for approved admin accounts only. Do not add a Bypass
-   policy. Copy the application’s Audience (AUD) tag and your Access team URL
-   (`https://<team>.cloudflareaccess.com`).
-3. Configure `CF_ACCESS_AUD` and `CF_ACCESS_TEAM_URL` on the Worker, for
-   example with `npx wrangler secret put` for each variable. The Worker
-   verifies Access’s signed token on both the page and the API. Without the
-   settings and a valid token, both routes deny access (including on localhost).
-4. On the deployed hostname, test in a signed-out window, then sign in as an
-   approved admin and confirm that `/admin` can display submissions.
+Set `ADMIN_EMAIL` to a comma-separated list of approved addresses and set
+`ADMIN_AUTH_SECRET` to a randomly generated secret (at least 32 characters) in
+the local `.env` and as Worker secrets in production. Use a different secret
+per environment. Run `node scripts/init-admin-secret.mjs` to generate the
+local secret without printing it. Run `npm run db:migrate` to create the admin tables in the
+intended Neon database before deploying this change. The existing SendGrid
+configuration is used for both survey notifications and admin sign-in.
+
+The public `/admin` page shows the sign-in form; the submissions API requires
+a signed session cookie. Codes expire in 10 minutes, can be used once, and
+allow five guesses per issuance. An address can request at most one code per
+minute. Sessions expire seven days after sign-in, or immediately on sign-out.
+Use HTTPS in production; for local
+browser testing use `http://localhost:8787/admin` with `npx wrangler dev`.
+
+If Cloudflare Access is still in front of `/admin` or `/admin/*`, it will
+intercept requests before the Worker. Keep the existing Access application in
+place until the PIN-enabled Worker and its secrets are deployed. Then remove
+those destinations from the Access application on the intended hostnames and
+test signed-out, approved, and unapproved access.
 
 ## Page Notes
 

@@ -1,42 +1,11 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { authorizedAdmin, handleAdminAuth, isAdminAuthPath } from "./d35AdminAuth.js";
 import { surveyDatabase } from "./d35Database.js";
 
 const pageSize = 25;
 const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" };
-let remoteKeys;
-
-async function authorized(request, env) {
-  const issuer = env.CF_ACCESS_TEAM_URL?.replace(/\/$/, "");
-  const audience = env.CF_ACCESS_AUD;
-  if (!issuer || !/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer) || !audience) {
-    return false;
-  }
-  const token = request.headers.get("Cf-Access-Jwt-Assertion");
-  if (!token) return false;
-  if (remoteKeys?.issuer !== issuer) {
-    remoteKeys = { issuer, keys: createRemoteJWKSet(new URL("/cdn-cgi/access/certs", issuer)) };
-  }
-  try {
-    await jwtVerify(token, remoteKeys.keys, {
-      algorithms: ["RS256"],
-      issuer,
-      audience,
-      requiredClaims: ["exp", "sub"],
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export async function serveAdmin(request, env, url) {
+  if (isAdminAuthPath(url.pathname)) return handleAdminAuth(request, env, url, headers);
   const isApi = url.pathname === "/admin/api/submissions";
-  if (!(await authorized(request, env))) {
-    const message = "Access denied. Open /admin on the site protected by Cloudflare Access.";
-    return isApi
-      ? Response.json({ error: message }, { status: 403, headers })
-      : new Response(message, { status: 403, headers });
-  }
   if (!isApi && url.pathname !== "/admin" && url.pathname !== "/admin/") {
     return new Response("Not found", { status: 404, headers });
   }
@@ -49,13 +18,14 @@ export async function serveAdmin(request, env, url) {
     for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
     return response;
   }
-
-  const before = url.searchParams.get("before");
-  if (before !== null && (!/^[1-9]\d{0,18}$/.test(before) || BigInt(before) > 9223372036854775807n)) {
-    return Response.json({ error: "Invalid page cursor." }, { status: 400, headers });
-  }
-
   try {
+    if (!(await authorizedAdmin(request, env))) {
+      return Response.json({ error: "Sign in to view submissions." }, { status: 401, headers });
+    }
+    const before = url.searchParams.get("before");
+    if (before !== null && (!/^[1-9]\d{0,18}$/.test(before) || BigInt(before) > 9223372036854775807n)) {
+      return Response.json({ error: "Invalid page cursor." }, { status: 400, headers });
+    }
     const sql = surveyDatabase(env);
     const rows = await sql`
       SELECT id::text AS id, submitted_at, answers, email_status

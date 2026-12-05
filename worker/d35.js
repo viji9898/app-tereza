@@ -1,6 +1,8 @@
 import { questions, rowId, surveyEndpoint, surveyTitle, textLimit } from "../src/d35Survey.js";
 import { serveAdmin } from "./d35Admin.js";
 import { surveyDatabase } from "./d35Database.js";
+import { readJson } from "./readJson.js";
+import { sendEmail } from "./sendGrid.js";
 
 const recipient = "hello@terezadossantos.com";
 const subject = "d35 Submission";
@@ -12,30 +14,6 @@ function errorResponse(status, message, headers = {}) {
     status,
     headers: { "Cache-Control": "no-store", ...headers },
   });
-}
-
-async function readJson(request) {
-  if (!request.body) return null;
-  const reader = request.body.getReader();
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  let bytes = 0;
-  let text = "";
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      bytes += value.byteLength;
-      if (bytes > maxBodyBytes) return null;
-      text += decoder.decode(value, { stream: true });
-    }
-    return JSON.parse(text + decoder.decode());
-  } catch {
-    return null;
-  } finally {
-    // A disconnected request can also reject cancellation.
-    await reader.cancel().catch(() => {});
-    reader.releaseLock();
-  }
 }
 
 function formatAnswers(answers) {
@@ -89,39 +67,6 @@ function formatAnswers(answers) {
   };
 }
 
-async function sendEmail(env, text) {
-  if (!env.SENDGRID_API_KEY || !env.SENDGRID_FROM_EMAIL) {
-    console.error("D35 SendGrid configuration is missing.");
-    return false;
-  }
-
-  try {
-    const response = await fetch("https://api.sendgrid.com/v3/mail/send", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.SENDGRID_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        personalizations: [{ to: [{ email: recipient }] }],
-        from: {
-          email: env.SENDGRID_FROM_EMAIL,
-          name: env.SENDGRID_FROM_NAME || "D35 Survey",
-        },
-        subject,
-        content: [{ type: "text/plain", value: text }],
-      }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    await response.body?.cancel();
-    if (response.status === 202) return true;
-    console.error("D35 SendGrid request rejected.", { status: response.status });
-  } catch {
-    console.error("D35 SendGrid request failed.");
-  }
-  return false;
-}
-
 async function submitSurvey(request, env, origin) {
   if (request.method !== "POST") {
     return errorResponse(405, "Use POST to submit the survey.", { Allow: "POST" });
@@ -136,7 +81,7 @@ async function submitSurvey(request, env, origin) {
   if (Number(request.headers.get("Content-Length")) > maxBodyBytes) {
     return errorResponse(413, "The submission is too large.");
   }
-  const submission = formatAnswers(await readJson(request));
+  const submission = formatAnswers(await readJson(request, maxBodyBytes));
   if (!submission) return errorResponse(400, "The survey answers are invalid.");
 
   try {
@@ -164,7 +109,7 @@ async function submitSurvey(request, env, origin) {
     return errorResponse(503, unavailable);
   }
 
-  const status = await sendEmail(env, submission.text) ? "accepted" : "failed";
+  const status = await sendEmail(env, recipient, subject, submission.text) ? "accepted" : "failed";
   try {
     const sql = surveyDatabase(env);
     await sql`UPDATE public.d35_submissions SET email_status = ${status} WHERE id = ${id}::bigint`;
