@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import BaliCreativeGetawayPage from "./BaliCreativeGetawayPage";
 import ContractsPage from "./ContractsPage";
 import CorporateWellness from "./CorporateWellness";
+import D35SurveyPage from "./D35SurveyPage";
+import { surveyTitle } from "./d35Survey.js";
 import KuruluBayRetreat from "./KuruluBayRetreat";
 import OfferingsPage from "./OfferingsPage";
 import PalmsImagesPage from "./PalmsImagesPage";
@@ -20,6 +22,12 @@ const HERO_POSTER = "/video-thumbnail.jpg";
 const INNER_CIRCLE_URL = "https://chat.whatsapp.com/H1KtTJdTBh16hhf4cAfDSu";
 
 const pageMetadata = {
+  d35: {
+    title: surveyTitle,
+    description: "Share your feedback on the Birmingham and Newcastle performance and recovery pilot.",
+    image: "/ogImage-home-page.jpeg",
+    imageAlt: "Travel Feather by Tereza Dos Santos",
+  },
   home: {
     title: "Tereza Dos Santos | Travel Feather",
     description:
@@ -446,6 +454,7 @@ function ContentPage() {
 
 function App() {
   const pathname = window.location.pathname;
+  const isD35 = pathname === "/d35" || pathname === "/d35/";
   const metadata = pathname.startsWith("/sri-lanka-october-7-days/investment")
     ? pageMetadata.sriLankaOctober7DaysInvestment
     : pathname.startsWith("/sri-lanka-october-7-days")
@@ -470,7 +479,11 @@ function App() {
                         ? pageMetadata.content
                         : pageMetadata.home;
 
-  usePageMetadata(metadata);
+  usePageMetadata(isD35 ? pageMetadata.d35 : metadata);
+
+  if (isD35) {
+    return <D35SurveyPage />;
+  }
 
   if (pathname.startsWith("/sri-lanka-october-7-days/investment")) {
     return <SriLankaInvestmentPage />;

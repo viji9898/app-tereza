@@ -1,0 +1,187 @@
+.d35 {
+  color-scheme: light;
+  min-height: 100vh;
+  padding: clamp(2.5rem, 8vw, 6rem) 1rem;
+  background: #f4f1eb;
+  color: #242d29;
+  font: 1rem/1.55 system-ui, sans-serif;
+}
+
+.d35-inner {
+  max-width: 46rem;
+  margin: 0 auto;
+}
+
+.d35-header {
+  margin-bottom: 2rem;
+}
+
+.d35-eyebrow {
+  margin: 0 0 0.75rem;
+  color: #416458;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.d35 h1 {
+  margin: 0;
+  font: 400 clamp(2rem, 6vw, 3.75rem)/1.08 Georgia, serif;
+  text-wrap: balance;
+}
+
+.d35-intro p,
+.d35-thanks p {
+  margin: 0.85rem 0 0;
+  max-width: 62ch;
+}
+
+.d35-questions {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.d35-question,
+.d35-thanks {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid #d6ddd4;
+  border-radius: 0.85rem;
+  background: #fffefa;
+}
+
+.d35-question legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+}
+
+.d35-question-title {
+  display: block;
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.d35-number {
+  color: #416458;
+}
+
+.d35-hint {
+  clear: both;
+  margin: 0.4rem 0 0.9rem;
+  color: #49564f;
+  font-size: 0.9rem;
+}
+
+.d35-rows {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.d35-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.d35 :is(select, textarea, input[type="text"]) {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #818e85;
+  border-radius: 0.4rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.d35 textarea {
+  display: block;
+  resize: vertical;
+}
+
+.d35-options {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.d35-option {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.25rem;
+  cursor: pointer;
+}
+
+.d35-option input {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  accent-color: #31574b;
+}
+
+.d35-option:has(input:disabled) {
+  color: #54645b;
+  cursor: default;
+}
+
+.d35-count {
+  margin: 0.45rem 0 0;
+}
+
+.d35-other {
+  margin-top: 0.75rem;
+}
+
+.d35-actions {
+  margin-top: 1.5rem;
+}
+
+.d35-actions button {
+  min-height: 2.9rem;
+  padding: 0.65rem 1.4rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: #284c40;
+  color: #fff;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.d35-actions button:hover:not(:disabled) {
+  background: #1c3c31;
+}
+
+.d35-actions button:disabled {
+  cursor: wait;
+}
+
+.d35 :focus-visible {
+  outline: 2px solid #416458;
+  outline-offset: 3px;
+}
+
+.d35-error {
+  color: #872e25;
+}
+
+.d35-thanks h2 {
+  margin: 0;
+  font: 400 clamp(1.5rem, 4vw, 2rem)/1.2 Georgia, serif;
+}
+
+@media (max-width: 38rem) {
+  .d35-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

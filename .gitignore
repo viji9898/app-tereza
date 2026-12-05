@@ -3,4 +3,7 @@ dist/
 .DS_Store
 # Local Netlify folder
 .netlify
+.wrangler/
 .env
+.dev.vars
+.dev.vars.*
